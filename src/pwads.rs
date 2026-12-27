@@ -2,7 +2,6 @@ use std::path::Path;
 use std::path::PathBuf;
 
 use crate::error::Error;
-use crate::search::search_file;
 use crate::search::search_path_by;
 use crate::FileType;
 
@@ -56,20 +55,6 @@ pub(crate) fn parse_arg_pwads(
                 })
                 .unwrap_or(true)
         })?;
-        viddump_folder_name.extend(
-            search_file(pwad, FileType::Pwad)?
-                .iter()
-                .map(|p| {
-                    p.file_stem()
-                        .ok_or_else(|| Error::NoFileStem(p.to_string_lossy().into_owned()))
-                        .and_then(|p| {
-                            p.to_str()
-                                .ok_or_else(|| Error::NonUtf8Path(p.to_string_lossy().into_owned()))
-                        })
-                        .map(|p| p.to_owned())
-                })
-                .collect::<Result<Vec<_>, _>>()?,
-        );
         let i = if pwad_files.len() > 1 {
             dialoguer::Select::new()
                 .items(pwad_files.iter().map(|p| p.to_string_lossy()))
@@ -84,7 +69,17 @@ pub(crate) fn parse_arg_pwads(
         } else {
             0
         };
-        arg_pwads.push(pwad_files.remove(i));
+        let chosen = pwad_files.remove(i);
+        let stem = chosen
+            .file_stem()
+            .ok_or_else(|| Error::NoFileStem(chosen.to_string_lossy().into_owned()))
+            .and_then(|p| {
+                p.to_str()
+                    .ok_or_else(|| Error::NonUtf8Path(chosen.to_string_lossy().into_owned()))
+            })?
+            .to_owned();
+        viddump_folder_name.push(stem);
+        arg_pwads.push(chosen);
     }
     for pwad in arg_pwads {
         match pwad

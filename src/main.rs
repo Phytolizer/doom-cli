@@ -29,6 +29,7 @@ use crate::render::batch_render;
 use crate::util::absolute_path;
 
 mod autoload;
+mod cache;
 mod cmd;
 mod engine;
 mod error;
